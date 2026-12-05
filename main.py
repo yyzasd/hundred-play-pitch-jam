@@ -3,7 +3,8 @@
 
 Writes the pitch to /output/entry.txt and validates it against the
 competition rules: exactly four lines (Name / Hook / Core loop / Why replay),
-at most 120 words and at most 800 characters, plain UTF-8 text.
+each line opening with its label, at most 120 words and at most 800
+characters, plain UTF-8 text, no trailing newline.
 """
 
 import os
@@ -17,15 +18,24 @@ Why replay: Every shift deals 12 new passengers from a roster of 60 liars, plus 
 MAX_WORDS = 120
 MAX_CHARS = 800
 
+LABELS = ("Name:", "Hook:", "Core loop:", "Why replay:")
+
 
 def validate(text):
     lines = text.split("\n")
     assert len(lines) == 4, f"expected exactly 4 lines, got {len(lines)}"
     assert all(line.strip() for line in lines), "no line may be empty"
+    for line, label in zip(lines, LABELS):
+        assert line.startswith(label), (
+            f"line must start with {label!r}, got {line[:40]!r}"
+        )
+        assert line[len(label):].strip(), f"line {label!r} must have content"
+    assert not text.endswith("\n"), "entry must not end with a trailing newline"
     words = len(text.split())
     assert words <= MAX_WORDS, f"{words} words exceeds {MAX_WORDS}"
     assert len(text) <= MAX_CHARS, f"{len(text)} chars exceeds {MAX_CHARS}"
     assert text.strip(), "entry must not be only whitespace"
+    text.encode("utf-8")
     return words
 
 
